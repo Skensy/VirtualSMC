@@ -65,7 +65,8 @@ bool VirtualSMCKeystore::init(const OSDictionary *mainprops, const OSDictionary 
 		//TODO: do deserialization here from vsmc-data nvram variable if we need it
 	}
 
-	pluginLock = IOLockAlloc();
+	if (!pluginLock)
+		pluginLock = IOLockAlloc();
 	return pluginLock != nullptr;
 }
 
@@ -193,8 +194,10 @@ IOReturn VirtualSMCKeystore::loadPluginLocked(VirtualSMCAPI::Plugin *plugin) {
 		auto &keys = *incoming[i];
 		for (size_t j = 0; j < keys.size(); j++) {
 			VirtualSMCKeyValue *entry = nullptr;
-			if (j && keys[j - 1].key == keys[j].key)
+			if (j && keys[j - 1].key == keys[j].key) {
+				SYSLOG("kstore", "duplicate key [%08X], rejecting %s", keys[j].key, plugin->product);
 				return kIOReturnBadArgument;
+			}
 			if (getByName(*storage[i], keys[j].key, entry) == SmcSuccess && entry->backup) {
 				SYSLOG("kstore", "key [%08X] already overridden, rejecting %s", keys[j].key, plugin->product);
 				return kIOReturnExclusiveAccess;

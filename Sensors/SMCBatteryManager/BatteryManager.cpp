@@ -303,6 +303,8 @@ bool BatteryManager::probe() {
 		DBGLOG("bmgr", "found %u AC adapters and %u batteries", adapterCount, batteriesCount);
 
 		if (!success) {
+			if (workloop && timerEventSource)
+				workloop->removeEventSource(timerEventSource);
 			OSSafeReleaseNULL(workloop);
 			OSSafeReleaseNULL(timerEventSource);
 		}

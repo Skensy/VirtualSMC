@@ -275,7 +275,7 @@ bool ACPIBattery::updateRealTimeStatus(bool quickPoll) {
 				}
 			}
 		}
-		supplement->release();
+		OSSafeReleaseNULL(supplement);
 	}
 
 	st.state = getNumberFromArray(status, BSTState);
@@ -409,6 +409,15 @@ bool ACPIBattery::updateRealTimeStatus(bool quickPoll) {
 			break;
 		}
 	}
+
+	// SMBus and SMC report times as 16-bit minutes, where 0xFFFF means "not available".
+	// Clamp instead of letting larger values wrap around to small, plausible-looking numbers.
+	if (st.runTimeToEmpty > UINT16_MAX)
+		st.runTimeToEmpty = UINT16_MAX;
+	if (st.averageTimeToEmpty > UINT16_MAX)
+		st.averageTimeToEmpty = UINT16_MAX;
+	if (st.timeToFull > UINT16_MAX)
+		st.timeToFull = UINT16_MAX;
 
 	// bool warning  = st.remainingCapacity <= st.designCapacityWarning || st.runTimeToEmpty < 10;
 	bool critical = st.remainingCapacity <= st.designCapacityLow || st.runTimeToEmpty < 5;
